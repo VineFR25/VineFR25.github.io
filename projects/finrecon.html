@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="FinRecon — an intercompany reconciliation system with Python, SQLite, a local HTTP API and a browser demo.">
+<title>FinRecon | Financial Systems Development | Vinicius Rocha</title>
+<link rel="stylesheet" href="../style.css">
+<style>
+.section{padding-top:55px;padding-bottom:55px}.hero{padding-top:76px}.hero h1{font-size:clamp(44px,7vw,78px)}.nav-links{display:flex;flex-wrap:wrap;gap:12px}.metric-grid{margin-top:32px}
+.field{display:grid;gap:8px}.field label{font-weight:700}.field textarea,.field input,.field select{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:12px;font:inherit;max-width:100%;width:100%}.field textarea{min-height:205px;font-family:ui-monospace,monospace;font-size:13px;resize:vertical}.btn{cursor:pointer;font-family:inherit}.btn:disabled{opacity:.55;cursor:default}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.demo-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.options{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}.table-wrap{overflow-x:auto;margin-top:16px}table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}th,td{text-align:left;border-bottom:1px solid var(--line);padding:12px 10px;white-space:nowrap}th{color:var(--muted);font-size:12px}td.num,th.num{text-align:right}.matched{color:var(--accent)}.exception{color:#ffd18c}.error{color:#ffa6a6}.metric-grid.results{margin-top:16px}.flow-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.flow-grid>div{border:1px solid var(--line);border-radius:12px;padding:18px}.flow-grid b{color:var(--accent)}.flow-grid p{font-size:13px;color:var(--muted);margin:6px 0 0}pre{overflow-x:auto;padding:18px;background:var(--bg);border:1px solid var(--line);border-radius:8px;font-size:13px}
+@media(max-width:700px){.demo-grid,.options{grid-template-columns:1fr}.flow-grid{grid-template-columns:1fr 1fr}.nav{padding:14px}.nav-links{font-size:12px}}
+</style></head>
+<body>
+<header class="nav-wrap"><nav class="nav"><a class="brand" href="../index.html">VR<span>.</span></a><div class="nav-links"><a href="../index.html#projects">All projects</a><a href="#demo">Live demo</a><a href="#architecture">Architecture</a><a href="#source">Source</a></div></nav></header>
+<main>
+<section class="section hero"><div class="eyebrow">CASE 06 • FINANCIAL SYSTEMS DEVELOPMENT</div><h1>Fin<span>Recon.</span></h1><p class="hero-copy">Intercompany reconciliation system combining accounting business rules, relational data modeling and software development. Compare receivables and payables, classify exceptions and export an investigation-ready report.</p><div class="tags"><span>Python</span><span>SQL / SQLite</span><span>HTTP API</span><span>JavaScript</span><span>Unit tests</span></div><div class="hero-actions"><a class="btn primary" href="#demo">Try the live demo</a><a class="btn ghost" href="https://github.com/VineFR25/VineFR25.github.io/tree/main/projects/finrecon">View source code</a></div></section>
+<section class="section" id="demo"><div class="section-label">01 / INTERACTIVE SYSTEM</div><h2>Reconcile two ledgers.</h2><p class="note">Synthetic data only. The public demo processes data in your browser using JavaScript; the Python + SQLite API is available when the repository is run locally. No data is uploaded in browser mode. Use positive or negative amounts with the same sign convention on both sides. Each CSV uses reference,currency,amount; no currency conversion. Browser mode supports simple unquoted CSV.</p>
+<div class="demo-grid"><div class="control-card field"><label for="ar">Entity A — receivables (AR)</label><textarea id="ar" spellcheck="false"></textarea></div><div class="control-card field"><label for="ap">Entity B — payables (AP)</label><textarea id="ap" spellcheck="false"></textarea></div></div>
+<div class="options"><div class="field"><label for="tolerance">Amount tolerance (currency units)</label><input id="tolerance" type="number" min="0" step="0.01" value="0.01"></div><div class="field"><label for="engine">Execution engine</label><select id="engine"><option value="browser">Browser demo (JavaScript)</option><option value="api" id="apiOption" disabled>Python + SQLite API (local)</option></select></div></div>
+<div class="hero-actions"><button id="run" class="btn primary" type="button">Run reconciliation</button><button id="reset" class="btn ghost" type="button">Load sample data</button><button id="download" class="btn ghost" type="button" disabled>Export results CSV</button></div><p id="message" role="status" class="note"></p>
+<div class="metric-grid results"><div class="metric"><strong id="total">0</strong><span>Reference / currency groups</span></div><div class="metric"><strong id="matched">0</strong><span>Matched</span></div><div class="metric"><strong id="exceptions">0</strong><span>Exceptions</span></div><div class="metric"><strong id="multi">0</strong><span>Multiple-entry flags</span></div></div>
+<div class="chart-card"><div class="field"><label for="filter">Filter results</label><select id="filter"><option value="all">All results</option><option value="exceptions">Exceptions only</option><option>Matched</option><option>Amount mismatch</option><option>Missing counterpart</option><option>Review duplicates</option></select></div><div class="table-wrap"><table><thead><tr><th>Reference</th><th>Currency</th><th class="num">AR</th><th class="num">AP</th><th class="num">AR − AP</th><th>AR / AP lines</th><th>Status</th></tr></thead><tbody id="results"></tbody></table></div><p class="note">Multiple entries are review flags, not confirmed duplicates. Missing entries take priority over duplicate review and amount mismatch. Amounts in different currencies are never added together. Export includes all results.</p></div></section>
+<section class="section" id="architecture"><div class="section-label">02 / SYSTEM DESIGN</div><h2>From business rule to software.</h2><div class="flow-grid"><div><b>01 · Interface</b><p>CSV input, tolerance and results filter.</p></div><div><b>02 · API / Python</b><p>Input validation, integer cents and parameterized database inserts.</p></div><div><b>03 · SQL / SQLite</b><p>Relational schema, indexed keys and aggregation view.</p></div><div><b>04 · Reporting</b><p>Exception classification and CSV export.</p></div></div>
+<div class="insight-grid"><div><strong>Accounting integrity</strong><p>Preserves signed balances and currency boundaries, flags missing counterparties and reviews repeated references.</p></div><div><strong>Software quality</strong><p>Separates business logic, data layer and HTTP transport. Includes unit-test cases and reproducible sample data.</p></div><div><strong>Scope</strong><p>Educational MVP. No persistence across runs, authentication, approval workflow, ERP integration or production hosting.</p></div></div></section>
+<section class="section" id="source"><div class="section-label">03 / REPRODUCIBLE SOURCE</div><h2>Run the Python backend.</h2><p class="hero-copy">Clone the portfolio repository and run the local API with Python 3.10 or later. No external libraries are needed.</p><pre>git clone https://github.com/VineFR25/VineFR25.github.io.git
+cd VineFR25.github.io
+python projects/finrecon/server.py</pre><p>Open <code>http://127.0.0.1:8000/projects/finrecon.html</code> and select the Python + SQLite engine.</p><pre>cd projects/finrecon
+python reconcile.py sample_ar.csv sample_ap.csv --tolerance 0.01 --output results.csv
+python -m unittest -v</pre><div class="hero-actions"><a class="btn primary" href="https://github.com/VineFR25/VineFR25.github.io/tree/main/projects/finrecon">Browse Python, SQL and tests</a><a class="btn ghost" href="finrecon/sample_ar.csv" download>Sample AR CSV</a><a class="btn ghost" href="finrecon/sample_ap.csv" download>Sample AP CSV</a></div></section>
+<section class="section"><div class="section-label">04 / DEVELOPMENT ROADMAP</div><h2>Next iterations.</h2><div class="project-grid"><article class="project-card"><h3>Persistent data model</h3><p>Companies, counterparties, accounts, accounting periods, reconciliation runs and exception history.</p></article><article class="project-card"><h3>Matching engine</h3><p>Transaction-level matching, one-to-many allocation, manual review and approval.</p></article><article class="project-card"><h3>Production architecture</h3><p>Authentication, API framework, database migrations, access control and deployment.</p></article><article class="project-card"><h3>Financial analytics</h3><p>Exception aging, close-cycle metrics and management dashboards.</p></article></div><div class="hero-actions"><a class="btn ghost" href="../index.html#projects">Back to portfolio</a></div></section>
+</main><footer><span>© Vinicius Rocha</span><span>FinRecon • Educational software prototype</span></footer>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const sampleAR="reference,currency,amount\nIC-001,USD,12500.00\nIC-002,USD,8200.00\nIC-003,USD,4000.00\nIC-004,BRL,25000.00\nIC-004,BRL,25000.00\nIC-006,EUR,1000.00\nIC-007,USD,1500.00\n",sampleAP="reference,currency,amount\nIC-001,USD,12500.00\nIC-002,USD,8000.00\nIC-004,BRL,25000.00\nIC-005,USD,3000.00\nIC-006,EUR,1000.00\nIC-007,USD,1499.99\n";
+const maxCents=100000000000;
+let allRows=[],activeRun=0;
+const local=location.hostname==="127.0.0.1"&&location.port==="8000";
+$("apiOption").disabled=!local;
+function cents(raw){
+ const value=String(raw).trim();
+ if(!/^[+-]?\d{1,12}(?:\.\d{1,2})?$/.test(value))throw Error("Amounts require a decimal with at most two fractional digits.");
+ const sign=value.startsWith("-")?-1:1;
+ const [whole,fraction=""]=value.replace(/^[+-]/,"").split(".");
+ const n=sign*(Number(whole)*100+Number(fraction.padEnd(2,"0")));
+ if(Math.abs(n)>maxCents)throw Error("Amount exceeds demo limit.");
+ return n;
+}
+function parse(value,side){
+ if(value.length>1000000)throw Error(side+": CSV exceeds 1 MB.");
+ const lines=value.trim().split(/\r?\n/),head=lines.shift();
+ if(!head||head.split(",").map(x=>x.trim().toLowerCase()).join(",")!=="reference,currency,amount")throw Error(side+": expected header reference,currency,amount.");
+ const result=[];
+ lines.forEach((line,i)=>{
+ if(!line.trim())return;
+ const fields=line.split(",").map(x=>x.trim().toUpperCase());
+ if(fields.length!==3||!/^[A-Z0-9][A-Z0-9._/-]{0,63}$/.test(fields[0])||!/^[A-Z]{3}$/.test(fields[1]))throw Error(side+" row "+(i+2)+": invalid columns, reference or currency.");
+ result.push({reference:fields[0],currency:fields[1],side,cents:cents(fields[2])});
+ });
+ if(result.length>5000)throw Error(side+": maximum 5,000 rows.");
+ return result;
+}
+function reconcile(ar,ap,tolerance){
+ const limit=cents(tolerance);
+ if(limit<0)throw Error("Tolerance cannot be negative.");
+ const groups=new Map();
+ for(const e of [...parse(ar,"AR"),...parse(ap,"AP")]){
+ const key=e.currency+"|"+e.reference;
+ if(!groups.has(key))groups.set(key,{reference:e.reference,currency:e.currency,ar_cents:0,ap_cents:0,ar_count:0,ap_count:0});
+ const row=groups.get(key),side=e.side.toLowerCase();
+ row[side+"_cents"]+=e.cents;row[side+"_count"]++;
+ }
+ return [...groups.values()].sort((a,b)=>a.currency<b.currency?-1:a.currency>b.currency?1:a.reference<b.reference?-1:a.reference>b.reference?1:0).map(r=>{
+ r.difference_cents=r.ar_cents-r.ap_cents;
+ r.multiple_entries=r.ar_count>1||r.ap_count>1;
+ r.status=!r.ar_count||!r.ap_count?"Missing counterpart":r.multiple_entries?"Review duplicates":Math.abs(r.difference_cents)>limit?"Amount mismatch":"Matched";
+ return r;
+ });
+}
+const amount=n=>(n/100).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+function render(){
+ $("total").textContent=allRows.length;
+ const matched=allRows.filter(r=>r.status==="Matched").length;
+ $("matched").textContent=matched;$("exceptions").textContent=allRows.length-matched;$("multi").textContent=allRows.filter(r=>r.multiple_entries).length;
+ const filter=$("filter").value;
+ const visible=allRows.filter(r=>filter==="all"||(filter==="exceptions"?r.status!=="Matched":r.status===filter));
+ $("results").replaceChildren();
+ for(const r of visible){
+ const tr=document.createElement("tr");
+ [r.reference,r.currency,amount(r.ar_cents),amount(r.ap_cents),amount(r.difference_cents),r.ar_count+" / "+r.ap_count,r.status].forEach((value,i)=>{
+ const td=document.createElement("td");td.textContent=value;if(i>=2&&i<=4)td.className="num";if(i===6)td.className=r.status==="Matched"?"matched":"exception";tr.append(td);
+ });$("results").append(tr);
+ }
+ if(!visible.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=7;td.textContent="No results for this filter.";tr.append(td);$("results").append(tr);}
+ $("download").disabled=!allRows.length;
+}
+async function run(){
+ const token=++activeRun;
+ $("run").disabled=true;$("message").className="note";$("message").textContent="Processing...";
+ try{
+ const ar=$("ar").value,ap=$("ap").value,tolerance=$("tolerance").value,engine=$("engine").value;
+ let rows;
+ if(engine==="api"&&local){
+ const response=await fetch("/api/reconcile",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ar,ap,tolerance})});
+ const result=await response.json();if(!response.ok)throw Error(result.error||"API request failed.");rows=result.rows;
+ }else rows=reconcile(ar,ap,tolerance);
+ if(token!==activeRun)return;
+ allRows=rows;render();$("message").textContent=rows.length+" groups reconciled using "+(engine==="api"?"Python + SQLite API.":"the browser engine.");
+ }catch(e){if(token!==activeRun)return;allRows=[];render();$("message").className="error";$("message").textContent=e.message;}
+ finally{if(token===activeRun)$("run").disabled=false;}
+}
+function reset(){ $("ar").value=sampleAR;$("ap").value=sampleAP;$("tolerance").value="0.01";$("filter").value="all";run();}
+function download(){
+ const fields=["reference","currency","ar_cents","ap_cents","difference_cents","ar_count","ap_count","status","multiple_entries"];
+ const data=[fields.join(","),...allRows.map(r=>fields.map(k=>'"'+String(r[k]).replaceAll('"','""')+'"').join(","))].join("\r\n");
+ const url=URL.createObjectURL(new Blob([data],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");
+ a.href=url;a.download="finrecon-results.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+$("run").addEventListener("click",run);$("reset").addEventListener("click",reset);$("filter").addEventListener("change",render);$("download").addEventListener("click",download);reset();
+</script></body></html>
