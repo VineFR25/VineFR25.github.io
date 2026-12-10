@@ -8,7 +8,7 @@ def workbook(run):
     def sheet(rows):
         def cell(v):
             if isinstance(v,(int,float)): return f"<c><v>{v}</v></c>"
-            return '<c t="inlineStr"><is><t xml:space="preserve">'+escape(str(v))+'</t></is></c>'
+            return '<c t="inlineStr"><is><t xml:space="preserve">'+escape("".join(c for c in str(v) if ord(c)>=32 or c in "\t\n\r"))+'</t></is></c>'
         return '<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+''.join("<row>"+''.join(cell(v) for v in row)+"</row>" for row in rows)+"</sheetData></worksheet>"
     summary=[["FinRecon 2.0 — reconciliation report"],["Run",run["id"]],["Period",run["period"]],["AR entity",run["ar_company"]],["AP entity",run["ap_company"]],["State",run["state"]],["Currency","Groups","Matched","Net difference (units)","Gross difference (units)"]]
     for cur,d in dashboard(run["groups"]).items():

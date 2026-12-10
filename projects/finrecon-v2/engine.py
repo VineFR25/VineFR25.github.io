@@ -75,8 +75,8 @@ def reconcile(ar, ap, tolerance="0.01"):
             right=[e for e in pool if e["side"]!=side]
             if len(pool)>POOL_LIMIT: continue
             for e in left:
-                if not e["cents"]: continue
-                eligible=[x for x in right if x["cents"]*e["cents"]>0 and abs(x["cents"])<=abs(e["cents"])+tol]
+                if not e["cents"] or len(currencies[e["reference"]])>1: continue
+                eligible=[x for x in right if len(currencies[x["reference"]])==1 and x["cents"]*e["cents"]>0 and abs(x["cents"])<=abs(e["cents"])+tol]
                 for n in range(1,min(SPLIT_LIMIT,len(eligible))+1):
                     for combo in combinations(eligible,n):
                         if abs(e["cents"]-sum(x["cents"] for x in combo))<=tol:

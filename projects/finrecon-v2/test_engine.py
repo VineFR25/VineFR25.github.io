@@ -17,6 +17,9 @@ class Tests(unittest.TestCase):
     def test_currency(self):
         g=reconcile(H+"A,USD,100",H+"A,EUR,100")
         self.assertEqual(len(g),2);self.assertTrue(all("Currency conflict" in x["flags"] for x in g))
+    def test_currency_conflict_not_suggested(self):
+        g=reconcile(H+"A,USD,100",H+"A,EUR,100\nB,USD,100")
+        self.assertEqual(len(g),3);self.assertTrue(all(x["status"]=="Missing counterpart" for x in g))
     def test_duplicate(self):
         g=reconcile(H+"A,USD,50\nA,USD,50",H+"A,USD,100")
         self.assertEqual(g[0]["status"],"Review")

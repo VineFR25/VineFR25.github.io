@@ -55,7 +55,10 @@ def get_run(db,run_id):
     result["events"]=[dict(x) for x in db.execute("SELECT previous_state,new_state,actor,note,created_at FROM events WHERE run_id=? ORDER BY id",(run_id,))]
     return result
 def advance(db,run_id,p):
-    actor=str(p.get("actor","")).strip();note=str(p.get("note","")).strip()
+    actor=p.get("actor","");note=p.get("note","")
+    if not isinstance(actor,str) or not isinstance(note,str): raise ValueError("Actor and note must be text.")
+    actor=actor.strip();note=note.strip()
+    if any(ord(c)<32 and c not in "\t\n\r" for c in actor+note): raise ValueError("Invalid control character.")
     expected=p.get("expected_state")
     if not actor or len(actor)>80 or not note or len(note)>1000:
         raise ValueError("Actor and review note are required (80/1000 characters).")
