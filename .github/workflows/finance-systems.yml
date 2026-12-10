@@ -1,0 +1,32 @@
+name: Finance systems tests
+on:
+  push:
+    paths:
+      - 'projects/finrecon-v2/**'
+      - 'projects/finledger/**'
+      - 'projects/finledger.html'
+      - 'projects/finrecon-v2.html'
+      - '.github/workflows/finance-systems.yml'
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: FinRecon tests
+        working-directory: projects/finrecon-v2
+        run: python -m unittest -v
+      - name: FinLedger tests
+        working-directory: projects/finledger
+        run: python -m unittest -v
+      - name: Syntax checks
+        run: |
+          python -m compileall -q projects/finrecon-v2 projects/finledger
+          node --check projects/finrecon-v2/app.js
+          node --check projects/finledger/app.js
